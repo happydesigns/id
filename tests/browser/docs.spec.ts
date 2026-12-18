@@ -6,6 +6,18 @@ const presetNames = ['Iris', 'Coral']
 const base = process.env.ID_DOCS_TEST_URL || 'http://127.0.0.1:3443'
 const appearanceTrigger = (page: Page) => page.getByRole('banner').getByRole('button', { name: /^Appearance:/ })
 
+// Production CSS may omit leading zeros that are present in the stored theme.
+function previewColors(element: Element) {
+  const style = getComputedStyle(element)
+  return ['--ui-primary', '--ui-bg', '--ui-color-primary-500', '--ui-color-neutral-500']
+    .map(name => style.getPropertyValue(name).trim().replace(/(?<=[ (])\.(?=\d)/g, '0.'))
+}
+
+async function readPrimary(page: Page) {
+  const [, , primary] = await page.locator('html').evaluate(previewColors)
+  return primary
+}
+
 async function selectTheme(page: Page, label: string) {
   const trigger = appearanceTrigger(page)
   await expect(trigger).toHaveAttribute('aria-label', /^Appearance:/)
@@ -22,7 +34,7 @@ test('saved docs brand paints before hydration and resets to the baseline', asyn
   await page.goto(base)
   await expect(appearanceTrigger(page)).toHaveAccessibleName('Appearance: Nuxt UI')
   await selectTheme(page, 'Iris')
-  const primary = () => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--ui-color-primary-500').trim())
+  const primary = () => readPrimary(page)
   const selectedColor = await primary()
   expect(selectedColor).toBeTruthy()
   await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('id-studio:1:nuxt-ui:first-paint')!).light['--ui-color-primary-500'])).toBe(selectedColor)
@@ -139,7 +151,7 @@ test('Studio edits follow the selected profile into docs and survive reload', as
   await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('id-studio:project:2:test-profile')!).draft.theme.ui.colors.primary)).toBe('rose')
   await page.getByRole('link', { name: 'happydesigns/id home', exact: true }).click()
   await expect(appearanceTrigger(page)).toHaveAccessibleName('Appearance: My profile')
-  const primary = () => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--ui-color-primary-500').trim())
+  const primary = () => readPrimary(page)
   const rose = 'oklch(64.5% 0.246 16.439)'
   await expect.poll(primary).toBe(rose)
   await page.reload()
@@ -224,7 +236,7 @@ test('preset edits and named copies share the Studio draft and preserve original
   await expect(trigger).toHaveAccessibleName('Appearance: Team Amber')
   await page.reload()
   await expect(trigger).toHaveAccessibleName('Appearance: Team Amber')
-  const primary = () => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--ui-color-primary-500').trim())
+  const primary = () => readPrimary(page)
   const orange = await primary()
   await expect.poll(() => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--ui-radius').trim())).toBe('0.75rem')
   await submenu('Team Amber')
@@ -283,9 +295,8 @@ for (const width of [390, 1440]) test('landing presets and template previews pre
     for (const thumbnail of ['Landing', 'Docs']) {
       const selector = 'iframe[title="' + thumbnail + ' thumbnail"]'
       await expect(page.locator(selector).locator('..')).toHaveAttribute('data-preview-state', 'ready')
-      const colors = () => ['--ui-primary', '--ui-bg', '--ui-color-primary-500', '--ui-color-neutral-500'].map(name => getComputedStyle(document.documentElement).getPropertyValue(name).trim())
-      const expected = await page.evaluate(colors)
-      await expect.poll(() => page.frameLocator(selector).locator('html').evaluate(colors)).toEqual(expected)
+      const expected = await page.locator('html').evaluate(previewColors)
+      await expect.poll(() => page.frameLocator(selector).locator('html').evaluate(previewColors)).toEqual(expected)
     }
     await page.getByRole('button', { name: template, exact: true }).click()
     await expect(page.locator('iframe[title$="thumbnail"]')).toHaveCount(0)
@@ -333,10 +344,6 @@ for (const template of ['Landing', 'Docs']) test('theme changes replace preview 
   await page.getByRole('button', { name: 'Templates', exact: true }).click()
   await page.getByRole('button', { name: template, exact: true }).click()
   const frame = page.frameLocator('iframe[title="' + template + ' template preview"]')
-  const colors = (element: Element) => {
-    const style = getComputedStyle(element)
-    return ['--ui-primary', '--ui-bg', '--ui-color-primary-500', '--ui-color-neutral-500'].map(name => style.getPropertyValue(name).trim())
-  }
   for (const theme of ['Coral', 'Nuxt UI', 'Iris']) {
     await selectTheme(page, theme)
     await expect(appearanceTrigger(page)).toHaveAccessibleName('Appearance: ' + theme)
@@ -347,7 +354,7 @@ for (const template of ['Landing', 'Docs']) test('theme changes replace preview 
       await expect(page.locator('html')).toHaveClass(new RegExp(mode.toLowerCase()))
       // Reactive head styles can settle after the mode class. Read both sides on each attempt.
       await expect.poll(async () => {
-        const [host, preview] = await Promise.all([page.locator('html').evaluate(colors), frame.locator('html').evaluate(colors)])
+        const [host, preview] = await Promise.all([page.locator('html').evaluate(previewColors), frame.locator('html').evaluate(previewColors)])
         return preview.every((color, index) => color !== '' && color === host[index])
       }).toBe(true)
     }
@@ -360,7 +367,7 @@ for (const label of ['Nuxt UI', ...presetNames]) test('preset survives Studio na
   page.on('pageerror', error => errors.push(error.message))
   await page.goto(base)
   await selectTheme(page, label)
-  const primary = () => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--ui-color-primary-500').trim())
+  const primary = () => readPrimary(page)
   const color = await primary()
   await page.getByRole('link', { name: 'Open Studio', exact: true }).click()
   await expect(page.getByRole('main', { name: 'Brand Studio', exact: true })).toBeVisible()
