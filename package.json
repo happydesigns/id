@@ -119,6 +119,7 @@
     "@nuxt/kit": "catalog:",
     "@nuxt/schema": "catalog:",
     "@nuxt/ui": "catalog:",
+    "@tanstack/charts": "^1.5.0",
     "nuxt": "catalog:",
     "zod": "^4.6.5"
   },
