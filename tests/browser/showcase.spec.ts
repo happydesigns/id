@@ -62,3 +62,32 @@ for (const width of [1440, 390]) test('brand showcase separates browsing from au
   await expect(showcase.locator('a[href^="/studio"]')).toHaveCount(0)
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
 })
+
+test('mobile demo accepts local attachments and resets the chat after submission', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 900 })
+  await page.goto('/showcase')
+  await expect(page.getByRole('button', { name: 'Toggle host mode' })).toBeEnabled()
+  const content = page.locator('[data-showcase-components]')
+  const file = { name: 'example-of-a-long-attachment-name-for-mobile-layouts.txt', mimeType: 'text/plain', buffer: Buffer.from('demo') }
+  const attachment = page.waitForEvent('filechooser')
+  await content.getByRole('button', { name: 'Attach file' }).click()
+  await (await attachment).setFiles(file)
+  await expect(content.getByRole('button', { name: file.name })).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+
+  const send = content.getByRole('button', { name: 'Send', exact: true })
+  await expect(send).toBeHidden()
+  await content.getByRole('button', { name: 'Add content' }).click()
+  const upload = page.waitForEvent('filechooser')
+  await page.getByRole('menuitem', { name: 'Add files or photos' }).click()
+  await (await upload).setFiles(file)
+  await send.click()
+  await expect(send).toBeHidden()
+  await expect(content.getByRole('button', { name: 'Voice mode' })).toBeVisible()
+
+  const prompt = content.getByPlaceholder('Paste a doc, an email, or a question to get started')
+  await prompt.fill('Hello')
+  await expect(send).toBeVisible()
+  await prompt.press('Enter')
+  await expect(prompt).toHaveValue('')
+})

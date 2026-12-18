@@ -5,6 +5,8 @@ import { useStudioIcons } from '../../../playground-icons'
 const studioIcons = useStudioIcons()
 const toast = usePlaygroundToast()
 
+const file = ref<File | null>(null)
+
 const severities = [
   { label: 'Low', value: 'low' },
   { label: 'Medium', value: 'medium' },
@@ -70,13 +72,21 @@ const steps = ref('')
       </UFormField>
     </div>
 
-    <div class="flex items-center justify-between border-t border-default p-3">
-      <UButton
-        label="Attach file"
-        :icon="studioIcons.paperclip"
-        color="neutral"
-        variant="ghost"
-      />
+    <div class="flex items-center justify-between gap-2 border-t border-default p-3">
+      <UFileUpload
+        v-slot="{ open }"
+        v-model="file"
+        class="min-w-0"
+      >
+        <UButton
+          :label="file?.name ?? 'Attach file'"
+          :icon="studioIcons.paperclip"
+          color="neutral"
+          variant="ghost"
+          class="max-w-full"
+          @click="open()"
+        />
+      </UFileUpload>
       <UButton
         label="Submit bug"
         @click="toast.add({ title: 'Bug reported' })"

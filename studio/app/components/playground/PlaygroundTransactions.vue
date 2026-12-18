@@ -44,20 +44,13 @@ const resolveIcon = useStudioIcon()
         :key="transaction.name"
         class="flex items-center gap-3 px-4 py-2.5"
       >
-        <div class="flex items-center justify-center size-8 rounded-full bg-elevated text-muted shrink-0">
-          <UIcon
-            :name="transaction.icon"
-            class="size-4"
-          />
-        </div>
-        <div class="min-w-0 flex-1">
-          <p class="text-sm font-medium text-highlighted truncate">
-            {{ transaction.name }}
-          </p>
-          <p class="text-xs text-muted truncate">
-            {{ transaction.category }}
-          </p>
-        </div>
+        <UUser
+          :name="transaction.name"
+          :description="transaction.category"
+          :avatar="{ icon: transaction.icon }"
+          :ui="{ wrapper: 'min-w-0 flex-1', name: 'truncate', description: 'truncate' }"
+          class="min-w-0 flex-1 gap-3"
+        />
         <span
           class="text-sm font-medium"
           :class="transaction.amount < 0 ? 'text-highlighted' : 'text-success'"

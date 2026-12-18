@@ -1,10 +1,7 @@
 <script setup lang="ts">
-import { usePlaygroundKbd } from '../../../playground-kbd'
 import { useStudioIcon, useStudioIcons } from '../../../playground-icons'
 import { usePlaygroundToast } from '../../../playground-toast'
 import type { DropdownMenuItem } from '@nuxt/ui'
-
-const kbd = usePlaygroundKbd()
 
 const studioIcons = useStudioIcons()
 
@@ -13,6 +10,8 @@ const appConfig = useAppConfig()
 const toast = usePlaygroundToast()
 
 const input = ref('')
+const files = ref<File[]>([])
+const prompt = useTemplateRef('prompt')
 const awsMarketplace = ref(true)
 const claudeInChrome = ref(true)
 const webSearch = ref(true)
@@ -80,7 +79,7 @@ const items = computed<DropdownMenuItem[][]>(() => [
   [
     { label: 'Add files or photos', get icon() {
       return studioIcons.paperclip
-    }, kbds: [kbd('meta'), 'U'] },
+    }, onSelect: () => prompt.value?.open() },
     {
       label: 'Add to project',
       icon: appConfig.ui.icons.folder,
@@ -169,9 +168,10 @@ const items = computed<DropdownMenuItem[][]>(() => [
 ])
 
 function onSubmit() {
-  if (!input.value.trim()) return
-  toast.add({ title: 'Message sent', description: input.value })
+  if (!input.value.trim() && !files.value.length) return
+  toast.add({ title: 'Message sent' })
   input.value = ''
+  files.value = []
 }
 
 const resolveIcon = useStudioIcon()
@@ -179,7 +179,9 @@ const resolveIcon = useStudioIcon()
 
 <template>
   <UChatPrompt
+    ref="prompt"
     v-model="input"
+    v-model:files="files"
     variant="naked"
     size="md"
     :rows="3"
@@ -252,21 +254,19 @@ const resolveIcon = useStudioIcon()
             square
             aria-label="Dictate"
           />
+          <UChatPromptSubmit
+            v-if="input.trim() || files.length"
+            size="sm"
+            aria-label="Send"
+          />
           <UButton
+            v-else
             :icon="resolveIcon('i-lucide-audio-lines')"
             color="neutral"
             variant="ghost"
             size="sm"
             square
             aria-label="Voice mode"
-          />
-          <UButton
-            :icon="appConfig.ui.icons.arrowUp"
-            color="primary"
-            size="sm"
-            square
-            aria-label="Send"
-            @click="onSubmit"
           />
         </div>
       </div>
