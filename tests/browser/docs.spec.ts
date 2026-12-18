@@ -1,17 +1,11 @@
 import { expect, test, type Page } from '@playwright/test'
+import { previewColors } from '../helpers/preview-colors'
 import { createBlankStudioDocument } from '../../src/studio'
 // Baseline, custom palette and custom component defaults exercise distinct paths.
 const presetNames = ['Iris', 'Coral']
 
 const base = process.env.ID_DOCS_TEST_URL || 'http://127.0.0.1:3443'
 const appearanceTrigger = (page: Page) => page.getByRole('banner').getByRole('button', { name: /^Appearance:/ })
-
-// Production CSS may omit leading zeros that are present in the stored theme.
-function previewColors(element: Element) {
-  const style = getComputedStyle(element)
-  return ['--ui-primary', '--ui-bg', '--ui-color-primary-500', '--ui-color-neutral-500']
-    .map(name => style.getPropertyValue(name).trim().replace(/(?<=[ (])\.(?=\d)/g, '0.'))
-}
 
 async function readPrimary(page: Page) {
   const [, , primary] = await page.locator('html').evaluate(previewColors)

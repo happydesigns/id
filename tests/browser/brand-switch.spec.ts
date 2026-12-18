@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import colors from 'tailwindcss/colors'
+import { previewColors } from '../helpers/preview-colors'
 import { appearance, exerciseApp } from '../helpers/workflow'
 
 for (const [brand, kind, port] of [
@@ -19,7 +20,7 @@ for (const [brand, kind, port] of [
       await exerciseApp(page, kind)
       // The host's explicit outline variant must win over the brand's solid default.
       await expect(page.getByTestId('primary-action')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
-      await expect.poll(() => page.locator('html').evaluate(element => getComputedStyle(element).getPropertyValue('--ui-primary').trim()))
+      await expect.poll(() => page.locator('html').evaluate(previewColors).then(([primary]) => primary))
         .toBe(colors[brand][mode === 'dark' ? 400 : 500])
       expect((await appearance(page)).font).toContain(brand === 'violet' ? 'Georgia' : 'Arial')
       const logo = page.getByRole('img', { name: brand, exact: true })
