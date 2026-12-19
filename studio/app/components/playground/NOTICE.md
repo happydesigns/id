@@ -3,6 +3,9 @@
 These examples are adapted from Nuxt UI's MIT-licensed Theme Studio:
 https://github.com/nuxt/ui/tree/2b29c33f45cdfe6e9d2ca0bafba6a6d49d299ff4/docs/app/components/playground
 
+Visitors, Investment goal, Report a bug, Prompt, Transactions and Contributors follow the [updated Nuxt UI examples](https://github.com/nuxt/ui/tree/86730fa7a8875e32d1a34a0491fdaae41a7f4b86/docs/app/components/playground).
+Both charts use UChart and inherit the selected theme’s primary series color.
+
 The original license is preserved in LICENSE.md. The standard Lucide icon map
 in ../../playground-icons.ts comes from the same revision's docs/app/utils/theme/icons.ts.
 
