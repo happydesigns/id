@@ -1,5 +1,57 @@
 # Changelog
 
+## v0.3.0
+
+### Upgrade notes
+
+Use Node `^22.22.3 || ^24.15.0 || >=26.0.0`, Nuxt, Kit and Schema `^4.6.1` and Nuxt UI `^4.13.0`. Update the lockfile together and rebuild Studio. Test existing brand documents and compare regenerated layers before adopting them. The portable Studio handlers now use `nuxt/server`. Studio charts use Nuxt UI and TanStack Charts.
+
+Maintainers now publish the verified archive from tag CI using npm trusted publishing. See [Releasing](https://github.com/happydesigns/id/blob/v0.3.0/RELEASING.md) before preparing a release.
+
+[compare changes](https://github.com/happydesigns/id/compare/v0.2.5...v0.3.0)
+
+### 🚀 Enhancements
+
+- ⚠️  Prepare Nuxt 4.6 and portable Studio server handlers ([51fed9d](https://github.com/happydesigns/id/commit/51fed9d))
+- **studio:** Render visitor and investment previews with UChart ([6d1765e](https://github.com/happydesigns/id/commit/6d1765e))
+- **studio:** Enable local attachments and use native Nuxt UI controls ([f419dad](https://github.com/happydesigns/id/commit/f419dad))
+
+### 🩹 Fixes
+
+- Inline Nuxt 4.6 renderer in workspace builds ([faf809a](https://github.com/happydesigns/id/commit/faf809a))
+- Use portable JavaScript entries for Studio and native layers ([4e15c47](https://github.com/happydesigns/id/commit/4e15c47))
+- **studio:** Keep color mode tabs independent of host variants ([123490e](https://github.com/happydesigns/id/commit/123490e))
+- **studio:** Include restrictive pnpm export settings ([60f1ac4](https://github.com/happydesigns/id/commit/60f1ac4))
+- Use upstream Nuxt renderer inlining ([e571ef1](https://github.com/happydesigns/id/commit/e571ef1))
+- Preserve custom theme typography in generated CSS ([9703540](https://github.com/happydesigns/id/commit/9703540))
+- **studio:** Preserve custom neutral-prefixed palettes ([b20741d](https://github.com/happydesigns/id/commit/b20741d))
+- **test:** Generate advertised Guide social images ([2d9f4dc](https://github.com/happydesigns/id/commit/2d9f4dc))
+- **studio:** Serialize guide labels as YAML scalars ([d10bedb](https://github.com/happydesigns/id/commit/d10bedb))
+- **studio:** Export valid filenames containing consecutive dots ([e2e24b5](https://github.com/happydesigns/id/commit/e2e24b5))
+- **studio:** Reject HTML fallbacks with mixed-case MIME types ([8672e7c](https://github.com/happydesigns/id/commit/8672e7c))
+- **studio:** Isolate preview color mode persistence ([af1b17c](https://github.com/happydesigns/id/commit/af1b17c))
+- **build:** Resolve Nuxt 4.7.1 for Vite 8.4 consumer builds ([2b983e6](https://github.com/happydesigns/id/commit/2b983e6))
+
+### 📦 Build
+
+- **deps:** Bump @iconify-json/vscode-icons from 1.2.83 to 1.2.90 ([a5fd7ba](https://github.com/happydesigns/id/commit/a5fd7ba))
+- **deps:** Update vscode icons to 1.2.90 ([42d8845](https://github.com/happydesigns/id/commit/42d8845))
+- **deps-dev:** Bump the tooling group across 1 directory with 12 updates ([8b97c06](https://github.com/happydesigns/id/commit/8b97c06))
+- **deps:** Bump @nuxt/devtools-kit ([e50d6c7](https://github.com/happydesigns/id/commit/e50d6c7))
+
+### ✅ Tests
+
+- **docs:** Compare equivalent decimal color values across previews ([5b1f703](https://github.com/happydesigns/id/commit/5b1f703))
+- **package:** Share preview color normalization with native consumers ([7a244fc](https://github.com/happydesigns/id/commit/7a244fc))
+
+#### ⚠️ Breaking Changes
+
+- ⚠️  Prepare Nuxt 4.6 and portable Studio server handlers ([51fed9d](https://github.com/happydesigns/id/commit/51fed9d))
+
+### ❤️ Contributors
+
+- Jan Fröhlich ([@janfrl](https://github.com/janfrl))
+
 ## v0.2.5
 
 [compare changes](https://github.com/happydesigns/id/compare/v0.2.4...v0.2.5)

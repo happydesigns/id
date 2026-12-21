@@ -3,7 +3,7 @@ on:
   pull_request:
   push:
     branches: [main]
-    tags: ['v*']
+  workflow_call:
   workflow_dispatch:
 permissions:
   contents: read
@@ -14,7 +14,6 @@ jobs:
   changes:
     runs-on: ubuntu-latest
     outputs:
-      skip: ${{ steps.scope.outputs.skip }}
       full: ${{ steps.scope.outputs.full }}
       suites: ${{ steps.scope.outputs.suites }}
     steps:
@@ -27,18 +26,8 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
-          skip=false
           full=true
           suites='["browser","docs","package","devtools","preview"]'
-
-          # Only an existing version tag can delegate a branch run to release CI.
-          if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF_TYPE" == branch ]]; then
-            version=$(node -p "require('./package.json').version")
-            tagged=$(git rev-parse --verify "refs/tags/v$version^{commit}" 2>/dev/null || true)
-            if [[ "$tagged" == "$GITHUB_SHA" ]]; then
-              skip=true
-            fi
-          fi
 
           # Unknown comparisons, manual runs and tags always retain full coverage.
           if [[ "$GITHUB_REF_TYPE" != tag && "$GITHUB_EVENT_NAME" != workflow_dispatch ]] &&
@@ -61,11 +50,11 @@ jobs:
               suites='["docs"]'
             fi
           fi
-          printf 'skip=%s\nfull=%s\nsuites=%s\n' "$skip" "$full" "$suites" >> "$GITHUB_OUTPUT"
+          printf 'full=%s\nsuites=%s\n' "$full" "$suites" >> "$GITHUB_OUTPUT"
 
   compatibility:
     needs: changes
-    if: needs.changes.outputs.skip != 'true' && needs.changes.outputs.full == 'true'
+    if: needs.changes.outputs.full == 'true'
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     strategy:
@@ -90,7 +79,6 @@ jobs:
 
   verify:
     needs: changes
-    if: needs.changes.outputs.skip != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -112,24 +100,9 @@ jobs:
         # Nuxt generates the ESLint configuration during preparation.
       - run: pnpm exec vitest run --config vitest.nuxt.config.ts
         if: needs.changes.outputs.full == 'true'
-      - name: Check release tag
-        if: github.ref_type == 'tag'
-        shell: bash
-        run: |
-          VERSION=$(node -p "require('./package.json').version")
-          if [[ "$GITHUB_REF_TYPE" == tag && "$GITHUB_REF_NAME" != "v$VERSION" ]]; then
-            echo "Release tag must match package.json"; exit 1
-          fi
-          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
-            SUBJECT=$(git log -1 --format=%s)
-            if [[ "$SUBJECT" != "chore(release): v$VERSION" ]]; then
-              echo "Release tag must point to the Changelogen release commit"; exit 1
-            fi
-          fi
 
   integrations:
     needs: changes
-    if: needs.changes.outputs.skip != 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     strategy:
@@ -162,38 +135,9 @@ jobs:
         with:
           name: id-package-${{ github.sha }}
           path: .output/studio-package/
+          if-no-files-found: error
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: integration-diagnostics-${{ matrix.suite }}
           path: .output/tests/
-
-  release:
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: [verify, compatibility, integrations]
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: package.json
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile --ignore-scripts
-      - uses: actions/download-artifact@v8
-        with:
-          name: id-package-${{ github.sha }}
-          path: release-package
-      - name: Publish verified GitHub release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        shell: bash
-        run: |
-          (cd release-package && sha256sum --check SHA256SUMS)
-          pnpm exec changelogen gh release "$GITHUB_REF_NAME"
-          if [[ "$GITHUB_REF_NAME" == *-* ]]; then
-            gh release edit "$GITHUB_REF_NAME" --prerelease --latest=false
-          fi
-          gh release upload "$GITHUB_REF_NAME" release-package/id-*.tgz release-package/SHA256SUMS

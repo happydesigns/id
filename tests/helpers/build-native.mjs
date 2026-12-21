@@ -46,6 +46,10 @@ for (const directory of ['app', 'guide', 'studio', 'src', 'themes', 'dist']) {
 }
 assert.ok(!existsSync(join(author, 'node_modules/@happydesigns/id/templates')), 'Workspace examples must not ship')
 const manifest = JSON.parse(readFileSync(join(author, 'node_modules/@happydesigns/id/package.json'), 'utf8'))
+const candidate = JSON.parse(readFileSync(resolve('package.json'), 'utf8'))
+assert.equal(manifest.name, '@happydesigns/id')
+assert.equal(manifest.version, candidate.version)
+const expectedIdRange = '^' + manifest.version
 for (const group of ['dependencies', 'devDependencies', 'peerDependencies']) {
   for (const version of Object.values(manifest[group] ?? {})) {
     assert.ok(!/^(catalog|workspace):/.test(version), 'Unresolved dependency in packed manifest: ' + version)
@@ -84,6 +88,7 @@ run(process.execPath, ['generate.mjs'], author)
 for (const name of ['violet', 'amber']) {
   const brand = join(workspace, name)
   const manifest = JSON.parse(readFileSync(join(brand, 'package.json'), 'utf8'))
+  assert.equal(manifest.devDependencies['@happydesigns/id'], expectedIdRange)
   manifest.version = '0.0.0'
   manifest.devDependencies['@happydesigns/id'] = 'file:' + archive.replaceAll('\\', '/')
   write(brand, 'package.json', JSON.stringify(manifest))
@@ -126,6 +131,7 @@ console.log('Fixture retained for diagnosis:', workspace)
 
 const guide = join(workspace, 'guide')
 const guideManifest = JSON.parse(readFileSync(join(guide, 'package.json'), 'utf8'))
+assert.equal(guideManifest.devDependencies['@happydesigns/id'], expectedIdRange)
 guideManifest.devDependencies['@happydesigns/id'] = 'file:' + archive.replaceAll('\\', '/')
 write(guide, 'package.json', JSON.stringify(guideManifest))
 write(guide, 'playground/nuxt.config.ts', readFileSync(join(guide, 'playground/nuxt.config.ts'), 'utf8').replace('compatibilityDate:', 'ui: { fonts: false }, compatibilityDate:'))

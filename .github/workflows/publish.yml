@@ -1,0 +1,100 @@
+name: Publish
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-id
+  cancel-in-progress: false
+
+jobs:
+  candidate:
+    if: github.repository == 'happydesigns/id' && github.event.created && !github.event.deleted && !github.event.forced
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Require an annotated stable tag at the reviewed main tip
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_REF_NAME" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
+          test "$(git cat-file -t "$GITHUB_REF")" = tag
+          test "$(git rev-parse "$GITHUB_REF^{commit}")" = "$GITHUB_SHA"
+          test "$(git rev-parse origin/main)" = "$GITHUB_SHA"
+          test "$(git log -1 --format=%s)" = "chore(release): $GITHUB_REF_NAME"
+          test "$(jq -r .name package.json)" = '@happydesigns/id'
+          test "v$(jq -r .version package.json)" = "$GITHUB_REF_NAME"
+          test "$(grep -m1 '^## ' CHANGELOG.md)" = "## $GITHUB_REF_NAME"
+
+  verify:
+    needs: candidate
+    uses: ./.github/workflows/verify.yml
+
+  publish:
+    needs: [candidate, verify]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: id-package-${{ github.sha }}
+          path: release-package
+      - name: Publish the tested archive using npm trusted publishing
+        working-directory: release-package
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME#v}"
+          archive="id-$version.tgz"
+          test "$(sha256sum "$archive")" = "$(cat SHA256SUMS)"
+          tar -xOf "$archive" package/package.json | jq -e --arg v "$version" '
+            .name == "@happydesigns/id" and .version == $v and .private == false and
+            .repository.url == "https://github.com/happydesigns/id.git" and
+            .publishConfig == {"access":"public"}'
+          node --version
+          cli=$(npm --version)
+          echo "npm $cli"
+          test "$(printf '%s\n' 11.5.1 "$cli" | sort -V | head -1)" = 11.5.1
+          npm publish "./$archive" --access public --ignore-scripts --provenance --registry=https://registry.npmjs.org/
+
+  release:
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: package.json
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - uses: actions/download-artifact@v8
+        with:
+          name: id-package-${{ github.sha }}
+          path: release-package
+      - name: Publish verified GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          (cd release-package && sha256sum --check SHA256SUMS)
+          pnpm exec changelogen gh release "$GITHUB_REF_NAME"
+          gh release upload "$GITHUB_REF_NAME" release-package/id-*.tgz release-package/SHA256SUMS
