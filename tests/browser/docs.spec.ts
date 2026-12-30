@@ -528,3 +528,24 @@ test('Studio initializes the preview once even when iframe load follows readines
   expect(await initialRenders).toBe(1)
   await expect(page.frameLocator('iframe[title="Draft brand preview"]').getByText('Transfer funds', { exact: true })).toBeVisible()
 })
+
+test('the API links to Studio contracts in the site and machine-readable reference', async ({ page, request }) => {
+  await page.goto(base + '/reference/api')
+  await page.locator('main p').getByRole('link', { name: 'Package exports', exact: true }).first().click()
+  await expect(page.getByRole('heading', { name: 'studio/core', exact: true })).toBeVisible()
+  const signature = 'createStudioRuntimeFiles(input: StudioDocument'
+  await expect(page.locator('main pre').filter({ hasText: signature })).toBeVisible()
+  for (const width of [390, 1440]) {
+    await page.setViewportSize({ width, height: 900 })
+    await page.evaluate(() => document.fonts.ready)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  }
+
+  const raw = '/raw/reference/package-exports.md'
+  expect(await (await request.get(base + '/llms.txt')).text()).toContain(raw)
+  for (const path of [raw, '/llms-full.txt']) {
+    const response = await request.get(base + path)
+    expect(response.ok()).toBe(true)
+    expect(await response.text()).toContain(signature)
+  }
+})
