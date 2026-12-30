@@ -21,8 +21,10 @@ const invalid: ModuleOptions = { componentPrefix: 123 }
 `
     const reference = readFileSync('docs/content/4.reference/1.api.md', 'utf8')
     const documentedExample = reference.match(/```ts \[preview.config.ts\]\n([\s\S]*?)```/)?.[1]
+    const studioExample = reference.match(/```ts \[studio-export.ts\]\n([\s\S]*?)```/)?.[1]
     expect(documentedExample).toBeTruthy()
-    for (const source of [moduleExample, documentedExample!]) {
+    expect(studioExample).toBeTruthy()
+    for (const source of [moduleExample, [documentedExample, studioExample].join('\n')]) {
       const options: ts.CompilerOptions = {
         noEmit: true, strict: true, skipLibCheck: true, types: [],
         target: ts.ScriptTarget.ESNext, moduleResolution: resolution,

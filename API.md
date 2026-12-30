@@ -1,6 +1,6 @@
 # API
 
-The [public API reference](docs/content/4.reference/1.api.md) owns exported values and usage examples. Its completeness is checked against `src/index.ts`.
+The [public API reference](docs/content/4.reference/1.api.md) explains usage. The [generated export index](docs/content/4.reference/5.package-exports.md) lists public paths and symbols from the package manifest and built declarations.
 
 The [Studio guide](docs/content/3.guides/6.brand-studio.md) owns host configuration, route previews, source updates and export options. Type declarations in `src/` are authoritative for exact signatures.
 
